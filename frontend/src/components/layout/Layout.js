@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import AIChatbot from './AIChatbot';
 import {
   LayoutDashboard,
   BrainCircuit,
@@ -36,46 +37,49 @@ export default function Layout() {
   const handleLogout = () => { logout(); navigate('/login'); };
 
   return (
-    <div className="layout">
-      <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
-        <div className="sidebar-header">
-          <div className="logo">
-            <img src="/image/logo.jpg" alt="Délice" style={{ width: 32, height: 32, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
-            {!collapsed && <span className="logo-text">Délice RH</span>}
+    <>
+      <AIChatbot />
+      <div className="layout">
+        <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
+          <div className="sidebar-header">
+            <div className="logo">
+              <img src="/image/logo.jpg" alt="Délice" style={{ width: 32, height: 32, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
+              {!collapsed && <span className="logo-text">Délice RH</span>}
+            </div>
+            <button className="collapse-btn" onClick={() => setCollapsed(!collapsed)}>
+              {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+            </button>
           </div>
-          <button className="collapse-btn" onClick={() => setCollapsed(!collapsed)}>
-            {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          </button>
-        </div>
-        <nav className="sidebar-nav">
-          {visibleItems.map(item => {
-            const Icon = item.icon;
-            return (
-              <NavLink key={item.to} to={item.to} className={({isActive}) => `nav-item ${isActive ? 'active' : ''}`}>
-                <span className="nav-icon"><Icon size={18} strokeWidth={1.75} /></span>
-                {!collapsed && <span className="nav-label">{item.label}</span>}
-              </NavLink>
-            );
-          })}
-        </nav>
-        <div className="sidebar-footer">
-          <div className="user-info">
-            <div className="avatar">{user?.name?.[0]?.toUpperCase()}</div>
-            {!collapsed && (
-              <div className="user-details">
-                <div className="user-name">{user?.name}</div>
-                <div className="user-role">{user?.role}</div>
-              </div>
-            )}
+          <nav className="sidebar-nav">
+            {visibleItems.map(item => {
+              const Icon = item.icon;
+              return (
+                <NavLink key={item.to} to={item.to} className={({isActive}) => `nav-item ${isActive ? 'active' : ''}`}>
+                  <span className="nav-icon"><Icon size={18} strokeWidth={1.75} /></span>
+                  {!collapsed && <span className="nav-label">{item.label}</span>}
+                </NavLink>
+              );
+            })}
+          </nav>
+          <div className="sidebar-footer">
+            <div className="user-info">
+              <div className="avatar">{user?.name?.[0]?.toUpperCase()}</div>
+              {!collapsed && (
+                <div className="user-details">
+                  <div className="user-name">{user?.name}</div>
+                  <div className="user-role">{user?.role}</div>
+                </div>
+              )}
+            </div>
+            <button className="logout-btn" onClick={handleLogout} title="Déconnexion">
+              <LogOut size={16} strokeWidth={1.75} />
+            </button>
           </div>
-          <button className="logout-btn" onClick={handleLogout} title="Déconnexion">
-            <LogOut size={16} strokeWidth={1.75} />
-          </button>
-        </div>
-      </aside>
-      <main className="main-content">
-        <Outlet />
-      </main>
-    </div>
+        </aside>
+        <main className="main-content">
+          <Outlet />
+        </main>
+      </div>
+    </>
   );
 }
