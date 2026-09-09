@@ -53,9 +53,9 @@ export default function CandidatesPage() {
                 <td style={{ padding:'14px 16px' }}>
                   {s.status ? (
                     <span style={{ padding:'4px 12px', borderRadius:'20px', fontSize:'0.8rem', fontWeight:'600',
-                      background: s.status === 'reussi' ? '#dcfce7' : '#fee2e2',
-                      color: s.status === 'reussi' ? '#16a34a' : '#dc2626' }}>
-                      {s.status === 'reussi' ? '✓ Reçu' : '✗ Refusé'}
+                      background: s.status === 'réussi' ? '#dcfce7' : '#fee2e2',
+                      color: s.status === 'réussi' ? '#16a34a' : '#dc2626' }}>
+                      {s.status === 'réussi' ? '✓ Reçu' : '✗ Refusé'}
                     </span>
                   ) : <span style={{ color:'#5f7faf', fontSize:'0.85rem' }}>En cours</span>}
                 </td>
