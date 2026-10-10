@@ -78,8 +78,13 @@ exports.submitSession = async (req, res) => {
     const passing_score = testResult.recordset[0]?.passing_score || 70;
     const status = score >= passing_score ? 'réussi' : 'échoué';
     
-    const time_taken = Math.round((new Date() - new Date(session.started_at || session.created_at)) / 1000);
-    
+    // Calcul côté SQL : created_at est rempli par GETDATE() (heure locale du serveur SQL)
+    // alors que le driver le relit comme UTC — un calcul en JS donnerait un décalage de fuseau.
+    const elapsedResult = await pool.request()
+      .input('id', sql.Int, session_id)
+      .query('SELECT DATEDIFF(SECOND, created_at, GETDATE()) AS elapsed FROM CandidateSessions WHERE id=@id');
+    const time_taken = Math.max(0, elapsedResult.recordset[0].elapsed || 0);
+
     await pool.request()
       .input('id', sql.Int, session_id)
       .input('score', sql.Int, score)
