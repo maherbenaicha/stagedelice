@@ -11,7 +11,7 @@
 StageDélice couvre l'ensemble du cycle d'évaluation technique d'un candidat :
 
 1. Un **admin** ou un **RH** se connecte et crée un test (titre, catégorie, durée, seuil de réussite).
-2. Il ajoute des questions à choix multiples manuellement, **ou les génère automatiquement avec l'IA** (Google Gemini) en indiquant simplement une technologie et un niveau de difficulté.
+2. Il ajoute des questions à choix multiples manuellement, **ou les génère automatiquement avec l'IA** (API Groq) en indiquant simplement une technologie et un niveau de difficulté.
 3. Le test génère un **code d'accès unique** que le RH transmet au candidat.
 4. Le **candidat**, sans compte ni mot de passe, saisit le code, renseigne son nom/email, et passe le test dans une interface chronométrée.
 5. La correction est automatique et instantanée ; le résultat est enregistré et consultable dans le tableau de bord.
@@ -40,7 +40,7 @@ stagedelice/
 │   │   ├── controllers/     # Logique métier de chaque ressource
 │   │   ├── middleware/      # Authentification JWT, contrôle des rôles
 │   │   ├── routes/          # Déclaration des routes Express par ressource
-│   │   ├── services/        # Intégrations externes (Gemini AI)
+│   │   ├── services/        # Intégrations externes (API Groq)
 │   │   ├── utils/           # Script SQL d'initialisation + seed
 │   │   └── server.js        # Point d'entrée de l'application
 │   ├── Dockerfile
@@ -75,7 +75,7 @@ stagedelice/
 
 - **`backend/src/config/database.js`** : ouvre et réutilise un pool de connexions `mssql`.
 - **`backend/src/controllers/`** : un fichier par ressource métier (`authController`, `userController`, `testController`, `questionController`, `sessionController`, `reportController`, `aiController`).
-- **`backend/src/services/geminiService.js`** : encapsule l'appel à l'API Google Gemini et le parsing de sa réponse JSON.
+- **`backend/src/services/geminiService.js`** : encapsule les appels à l'API Groq et le parsing des réponses JSON (le nom du fichier date de la première version, qui utilisait Gemini).
 - **`frontend/src/context/AuthContext.js`** : source unique de vérité de la session utilisateur (token + infos utilisateur, persistés dans `localStorage` sous les clés `tt_token` / `tt_user`).
 - **`frontend/src/pages/`** : chaque écran de l'application (back-office RH/Admin et parcours candidat) est isolé dans son propre composant.
 
@@ -87,7 +87,7 @@ stagedelice/
 
 - Node.js 18+
 - Une instance Microsoft SQL Server accessible (locale, Docker, ou distante)
-- Une clé API Google Gemini (facultative, uniquement nécessaire pour la génération de questions par IA)
+- Une clé API Groq (facultative, uniquement nécessaire pour les fonctionnalités IA)
 
 ### Base de données
 
@@ -142,7 +142,7 @@ DB_USER=sa
 DB_PASSWORD=change_this_password
 DB_PORT=1433
 
-GEMINI_API_KEY=your_gemini_api_key_here
+GROQ_API_KEY=your_groq_api_key_here
 ```
 
 | Variable | Description |
@@ -152,7 +152,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
 | `JWT_SECRET` | Clé secrète de signature des tokens JWT — **à générer aléatoirement**, jamais la valeur par défaut |
 | `JWT_EXPIRES_IN` | Durée de validité d'un token |
 | `DB_SERVER` / `DB_DATABASE` / `DB_USER` / `DB_PASSWORD` / `DB_PORT` | Paramètres de connexion SQL Server |
-| `GEMINI_API_KEY` | Clé de l'API Google Gemini utilisée pour la génération de questions ; sans elle, la génération IA renverra une erreur explicite mais le reste de la plateforme fonctionne normalement |
+| `GROQ_API_KEY` | Clé de l'API Groq utilisée par les fonctionnalités IA ; sans elle, la génération IA renverra une erreur explicite mais le reste de la plateforme fonctionne normalement |
 
 ### Frontend (`frontend/.env`)
 
@@ -168,7 +168,7 @@ REACT_APP_API_URL=http://localhost:5000/api
 
 - **Authentification JWT** avec expiration configurable et rafraîchissement de session côté client
 - **Gestion des rôles** : `admin` (accès total, y compris gestion des comptes) et `rh` (gestion des tests et des candidatures)
-- **Génération IA de questions** : à partir d'une technologie et d'un niveau, Gemini génère des QCM prêts à l'emploi, insérés directement dans le test
+- **Génération IA de questions** : à partir d'une technologie et d'un niveau, l'IA génère des QCM prêts à l'emploi, insérés directement dans le test
 - **Création et gestion de tests** : titre, description, catégorie, durée, seuil de réussite, code d'accès unique généré automatiquement
 - **Passage de test candidat** sans compte, avec minuteur et soumission automatique à expiration du temps
 - **Correction automatique** et calcul du score en pourcentage dès la soumission
@@ -180,12 +180,12 @@ REACT_APP_API_URL=http://localhost:5000/api
 
 ## 🤖 IA intégrée
 
-La génération de questions repose sur **Google Gemini 1.5 Flash**, appelé depuis `backend/src/services/geminiService.js`.
+La génération de questions repose sur l'**API Groq** avec le modèle **`openai/gpt-oss-120b`**, appelée depuis `backend/src/services/geminiService.js`. La plateforme utilisait auparavant Llama 3.3 70B, également via Groq ; le modèle se change avec la constante `MODEL` de ce fichier.
 
 ### Comment ça marche
 
 1. Le RH renseigne une **technologie** (ex : `React`, `SQL`, `Docker`), un **niveau** (`facile`, `moyen`, `difficile`) et un **nombre de questions** souhaité (1 à 15).
-2. Le backend construit un prompt structuré en français demandant à Gemini de répondre **exclusivement** en JSON, avec un format strict (4 options par question, index de la bonne réponse).
+2. Le backend construit un prompt structuré en français demandant au modèle de répondre **exclusivement** en JSON, avec un format strict (4 options par question, index de la bonne réponse).
 3. La réponse est parsée, validée (4 options exactement, champs requis présents) et, si `save: true`, insérée directement dans la table `Questions` du test concerné — sinon renvoyée pour relecture avant enregistrement.
 
 ### Endpoint
@@ -285,7 +285,7 @@ Toutes les routes sont préfixées par `/api`.
 ### AI
 | Méthode | Route | Description |
 |---|---|---|
-| POST | `/ai/generate-questions` | Génère des questions via Gemini (voir section IA) |
+| POST | `/ai/generate-questions` | Génère des questions via l'API Groq (voir section IA) |
 
 ### Reports
 | Méthode | Route | Description |
