@@ -225,7 +225,7 @@ export default function TestDetailPage() {
           <div style={{ background:'white', borderRadius:'16px', padding:'32px', width:'100%', maxWidth:'480px' }}>
             <h2 style={{ marginBottom:'8px', fontWeight:'700' }}>✨ Générer des questions avec l'IA</h2>
             <p style={{ color:'#5f7faf', fontSize:'0.9rem', marginBottom:'24px' }}>
-              Propulsé par Gemini. Les questions générées sont ajoutées directement à ce test.
+              Propulsé par l'API Groq. Les questions générées sont ajoutées directement à ce test.
             </p>
             <form onSubmit={handleGenerateAi}>
               <div style={{ marginBottom:'16px' }}>
